@@ -1,5 +1,16 @@
 # AI Research Assistant
 
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logoColor=white&logo=python)](https://www.python.org/)
+[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=flat&logoColor=white&logo=langchain)](https://python.langchain.com/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat&logoColor=white&logo=langgraph)](https://langchain-ai.github.io/langgraph/)
+[![Qdrant](https://img.shields.io/badge/Qdrant-DC244C?style=flat&logoColor=white)](https://qdrant.tech/)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat&logoColor=black&logo=huggingface)](https://huggingface.co/sentence-transformers)
+[![Ollama](https://img.shields.io/badge/Ollama-333333?style=flat&logoColor=white&logo=ollama)](https://ollama.com/)
+[![Mistral](https://img.shields.io/badge/Mistral-FA520F?style=flat&logoColor=white)](https://ollama.com/library/mistral)
+[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logoColor=white&logo=streamlit)](https://streamlit.io/)
+[![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat&logoColor=white&logo=opencv)](https://opencv.org/)
+[![PyMuPDF](https://img.shields.io/badge/PyMuPDF-E3405B?style=flat&logoColor=white)](https://pymupdf.readthedocs.io/)
+
 An end-to-end Retrieval-Augmented Generation (RAG) system for academic literature review. It ingests AI/ML papers from arXiv, answers researcher questions strictly from retrieved context, extracts scope/limitations and dataset names from a paper, and auto-generates a narrated slide-video summary — all with open-source LLMs and no closed APIs.
 
 ## Features
