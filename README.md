@@ -1,139 +1,112 @@
 # AI Research Assistant
 
-## Overview
+An end-to-end Retrieval-Augmented Generation (RAG) system for academic literature review. It ingests AI/ML papers from arXiv, answers researcher questions strictly from retrieved context, extracts scope/limitations and dataset names from a paper, and auto-generates a narrated slide-video summary — all with open-source LLMs and no closed APIs.
 
-This project streamlines academic literature review by semantically retrieving AI/ML arXiv papers, answering researcher questions, extracting explicit scope & dataset details, and auto-generating a narrated slide-video—all with open-source LLMs.
+## Features
 
-It demonstrates end-to-end Retrieval-Augmented Generation (RAG), hybrid dense + sparse vector search, prompt-driven information extraction, and lightweight multimedia production without closed APIs.
+- **Hybrid semantic search** over an arXiv paper collection (dense + sparse vectors)
+- **Context-grounded Q&A** — answers are restricted to retrieved paper content
+- **Information extraction** — pulls future-research gaps from stated limitations, and literal dataset names used in a paper
+- **Video generation** — turns a paper's summary into a narrated, slide-style MP4
+- **Streamlit frontends** for chat/search and for video generation
 
----
+## Architecture
 
-## Dataset
+```mermaid
+flowchart LR
+    subgraph Ingestion
+        A[arXiv papers<br/>ArxivLoader] --> B[Semantic chunking<br/>SemanticChunker]
+        B --> C[(Qdrant Vector DB<br/>dense + sparse / HYBRID)]
+    end
 
-We index a focused slice of arXiv:
+    subgraph "Retrieval & QA"
+        D[User question] --> E[Query optimisation prompt]
+        E --> F[Hybrid top-k search]
+        C --> F
+        F --> G[Mistral via Ollama]
+        G --> H[Answer]
+    end
 
-- **Domain:** Artificial Intelligence + Machine Learning
+    subgraph "Information Extraction"
+        F --> I[Scope extractor<br/>limitations to research gaps]
+        F --> J[Dataset extractor<br/>dataset names]
+    end
 
-- **Storage:** Qdrant Cloud collection axRiv_research_papers
-
-For quick tests, change `top_k_results` in `data_ingestion.ipynb` to a smaller number.
-
-* **Source Link:** <https://arxiv.org/search/?query=artificial+intelligence+machine+learning&searchtype=all>
-
----
-
-## Objective
-
-**Build a research-assistant system that:**
-
-- Discovers relevant papers via hybrid semantic search.
-
-- Answers user questions strictly from retrieved context.
-
-- Extracts future-research gaps from stated limitations.
-
-- Lists literal dataset names used in a paper.
-
-- Produces a narrated video summary of any indexed paper.
-
----
-
-## Technologies Used
-
-**Python** – core orchestration
-
-**LangChain + LangGraph** – state-graph pipelines
-
-**HuggingFace Embeddings (BAAI/bge-base-en-v1.5)** – dense vectors
-
-**Qdrant/BM25** – sparse vectors
-
-**Qdrant Vector DB** – hybrid retrieval
-
-**Ollama (Mistral)** – open-source LLM
-
-P**yMuPDF · OpenCV · MoviePy · gTTS** – PDF-to-video pipeline
-
----
-
-## Workflow Overview
-
-### 1. Paper Ingestion
-
-- Fetch papers with `ArxivLoader`
-
-- Split into semantic chunks via `SemanticChunker`
-
-- Upsert dense + sparse vectors to Qdrant `(RetrievalMode.HYBRID)`
-
-### 2. Paper Retrieval & Question Answering
-
-- Query Optimisation Prompt condenses user input
-
-- Top-k hybrid search returns context
-
-- Mistral answers
-
-### 3. Information Extraction
-
-- Scope extractor maps limitations → future research gaps
-
-- Dataset extractor outputs exact dataset names 
-
-### 4. Video Generation
-
-- Retrieve stored summary
-
-- Rewrite to conversational script
-
-- TTS → MP3
-
-- Convert PDF pages → frames → stitch with audio → MP4
-
----
-
-## How to run project
-
-```bash
-git clone https://github.com/yourusername/AI-Research-Assistant.git
-cd AI-Research-Assistant
+    subgraph "Video Generation"
+        H --> K[Rewrite to conversational script]
+        K --> L[gTTS narration]
+        K --> M[PyMuPDF/OpenCV<br/>PDF pages to frames]
+        L --> N[MoviePy: stitch audio + frames]
+        M --> N
+        N --> O[Narrated MP4]
+    end
 ```
 
-### Install Dependencies
+## Tech Stack
+
+- **Orchestration:** Python, LangChain, LangGraph
+- **Embeddings:** HuggingFace (`BAAI/bge-base-en-v1.5`), BM25 (sparse)
+- **Vector store:** Qdrant (hybrid retrieval, `RetrievalMode.HYBRID`)
+- **LLM:** Ollama (Mistral, swappable for e.g. `deepseek-r1`)
+- **PDF → video:** PyMuPDF, OpenCV, MoviePy, gTTS
+- **Frontend:** Streamlit
+
+## Project Structure
+
+```
+notebooks/
+  data_ingestion.ipynb      # fetch + chunk + index arXiv papers into Qdrant
+  paper_retrieval.ipynb     # hybrid search + question answering
+  scope_extraction.ipynb    # limitations -> future research gaps
+  dataset_extraction.ipynb  # extracts dataset names used in a paper
+  video_generation.ipynb    # paper summary -> narrated MP4
+prompts/                    # prompt templates for QA, scope, and dataset extraction
+frontend/
+  frontend.py               # Streamlit chat/search UI
+  video_frontend.py         # Streamlit video-generation UI
+requirements.txt
+report.pdf                  # project writeup
+```
+
+## Installation
+
 ```bash
+git clone https://github.com/AlizaSaadi/AI-Research-Assistant.git
+cd AI-Research-Assistant
 pip install -r requirements.txt
 ```
 
-### Environment Configuration
+### Configuration
 
-All sensitive credentials and configuration parameters are stored in a dedicated `configs.py`
+Credentials and connection settings live in a local `configs.py` (not committed) — create one from this template:
 
-#### configs.py Template
-
-```bash
+```python
 QDRANT_API_KEY = "your-qdrant-api-key"
 QDRANT_URL = "https://your-qdrant-instance"
 OLLAMA_URL = ""
 ```
 
----
+Qdrant can be self-hosted via Docker or used via Qdrant Cloud. Ollama must be running locally (or reachable at `OLLAMA_URL`) with the target model pulled, e.g. `ollama pull mistral`.
+
+## Usage
+
+1. Run `notebooks/data_ingestion.ipynb` to index a slice of arXiv papers into Qdrant (lower `top_k_results` for a quick test run).
+2. Run the Streamlit chat UI to ask questions and extract scope/dataset info from indexed papers:
+   ```bash
+   streamlit run frontend/frontend.py
+   ```
+3. Run the video-generation UI to turn a paper's summary into a narrated MP4:
+   ```bash
+   streamlit run frontend/video_frontend.py
+   ```
 
 ## Deployment Notes
 
-Works on local CPU; use GPU or server CPUs for lower latency.
-
-Qdrant can be self-hosted via Docker or Qdrant Cloud.
-
-Swap Ollama model `(mistral, deepseek-r1 etc)` to trade accuracy vs. speed.
-
-**For scaling:** deploy ingestion on a Spark/Flink job, shard Qdrant, and front the pipelines with FastAPI.
-
----
+- Runs on CPU; use a GPU or a stronger CPU for lower latency.
+- Swap the Ollama model to trade accuracy for speed.
+- To scale: run ingestion as a Spark/Flink job, shard Qdrant, and front the pipelines with FastAPI.
 
 ## Collaborators
 
-Aliza Saadi - https://github.com/AlizaSaadi 
-
-Mehrunisa Nasir - https://github.com/mehru4321 
-
----
+- [Aliza Saadi](https://github.com/AlizaSaadi)
+- [Mehrunisa Nasir](https://github.com/mehru4321)
